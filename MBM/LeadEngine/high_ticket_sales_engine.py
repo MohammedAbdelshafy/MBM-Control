@@ -1,32 +1,16 @@
 """
-high_ticket_sales_engine.py — JARVIS OS High-Ticket B2B Sales & Closing Engine.
-================================================================================
-Generates dynamic, 12-point high-conviction sales execution blueprints:
-  1. WHY THIS LEAD
-  2. OWNER / DECISION MAKER
-  3. COMPANY
-  4. VERTICAL
-  5. PAIN POINT
-  6. PRIMARY OFFER
-  7. PATTERN INTERRUPT OPENER
-  8. 3x TARGETED DISCOVERY QUESTIONS
-  9. VALUE FRAME
-  10. 5x BULLETPROOF OBJECTION REBUTTALS
-  11. TRIAL CLOSE
-  12. FINAL CLOSE & INSTANT FOLLOW-UP CADENCE (SMS + Email + Neteller Link)
+high_ticket_sales_engine.py — evidence-based B2B sales draft generator.
 
-Closing Framework:
-  HOOK → DISCOVERY → PAIN → COST OF INACTION → SOLUTION → VALUE → DEMO → CLOSE
+The generator prepares reviewable call and follow-up drafts. It does not
+authorize outreach, promise outcomes, set commercial terms, or issue checkout
+links. The buyer's problem, economics, scope and next step must be verified
+before a human approves customer-facing use.
 """
-
 from __future__ import annotations
 
-import os
 import sys
-import json
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR))
@@ -39,110 +23,171 @@ except Exception:
 from MBM.LeadEngine.canonical_deal_engine import CanonicalDeal, CanonicalDealMemory
 
 
-def generate_12_point_sales_blueprint(deal: CanonicalDeal) -> Dict[str, Any]:
-    """Generates the full 12-point sales blueprint for any CanonicalDeal."""
-    first_name = deal.owner_name.split()[0] if deal.owner_name and " " in deal.owner_name else (deal.owner_name or "Partner")
-    company = deal.company_name or "Your Firm"
-    vertical = deal.vertical or "Enterprise Services"
-    neteller_url = deal.neteller_link or "https://member.neteller.com/pay?email=abdelshafyclapps%40gmail.com&account=4599228811&amount=2500.00&currency=USD&item=AI-ONBOARDING"
+VERIFIED_DECISION_ROLES = {
+    "VERIFIED_OWNER", "VERIFIED_EXECUTIVE", "VERIFIED_DECISION_MAKER",
+}
 
-    # Opener
-    opener = (
-        f"\"Hey {first_name}! Good morning—this is Omar from MBM Systems. "
-        f"I know I’m catching you right in the middle of operations, but I’m reaching out specifically because we engineered "
-        f"an automated workflow system for {vertical} companies like {company} that eliminates manual bottleneck hours. "
-        f"Do you have just 45 seconds to chat?\""
+
+def _enum_value(value: Any) -> str:
+    return str(getattr(value, "value", value or "")).upper()
+
+
+def _first_name(deal: CanonicalDeal) -> str:
+    if (
+        deal.identity_verified
+        and deal.contact_verified
+        and deal.company_association_verified
+        and _enum_value(deal.owner_status_verified) in VERIFIED_DECISION_ROLES
+        and deal.owner_name.strip()
+    ):
+        return deal.owner_name.strip().split()[0]
+    return "[verified contact name]"
+
+
+def _source_backed_signal(deal: CanonicalDeal) -> bool:
+    return bool(
+        deal.identity_verified
+        and deal.source_url.strip()
+        and deal.source_date.strip()
+        and deal.evidence_provenance
+        and deal.why_this_deal.strip()
     )
 
-    # 3 Discovery Questions
+
+def _evidence_gaps(deal: CanonicalDeal) -> list[str]:
+    gaps: list[str] = []
+    if not deal.identity_verified:
+        gaps.append("Company identity is not verified.")
+    if not deal.contact_verified:
+        gaps.append("Contact identity is not verified.")
+    if not deal.company_association_verified:
+        gaps.append("Contact-to-company association is not verified.")
+    if _enum_value(deal.owner_status_verified) not in VERIFIED_DECISION_ROLES:
+        gaps.append("Decision-maker authority is not verified.")
+    if not (deal.source_url.strip() and deal.source_date.strip() and deal.evidence_provenance):
+        gaps.append("A dated source URL and evidence-provenance record are missing.")
+    if not deal.why_this_deal.strip():
+        gaps.append("No specific source-backed reason for relevance is recorded.")
+    if not deal.primary_offer.strip():
+        gaps.append("A single approved diagnostic or pilot offer is not recorded.")
+    gaps.append("Buyer-confirmed problem, baseline KPI and economic impact must be established in discovery.")
+    gaps.append("Scope, delivery capacity, price, terms and payment milestone require human approval.")
+    return gaps
+
+
+def generate_12_point_sales_blueprint(deal: CanonicalDeal) -> Dict[str, Any]:
+    """Generate a source-aware sales brief whose copy is always review-only."""
+    first_name = _first_name(deal)
+    company = deal.company_name if deal.identity_verified else "your organization"
+    vertical = deal.vertical if deal.identity_verified else "your business"
+    source_backed = _source_backed_signal(deal)
+
+    if source_backed:
+        context = (
+            f"Our dated notes record this public signal: {deal.why_this_deal.strip()} "
+            f"(observed {deal.source_date}). I may be missing context, so I wanted "
+            "to ask whether it is still relevant."
+        )
+    else:
+        context = (
+            "I do not have a verified, current business signal to reference yet, "
+            "so I do not want to assume your team has a problem."
+        )
+
+    opener = (
+        f"Hi {first_name} — I'm reaching out about {company}. {context} "
+        "Would you be open to a brief question about how your team currently "
+        "handles this workflow? If it is not relevant, I can leave it there."
+    )
+
     discovery = [
-        f"1. When your team is running at peak volume, what percentage of inbound calls or estimate requests end up sitting unanswered for more than 15 minutes?",
-        f"2. Right now, how much administrative time is your team spending manually re-typing job data and following up on unclosed proposals each week?",
-        f"3. If you could capture 100% of after-hours leads and automate client onboarding without hiring extra staff, what would that do for your monthly bottom line?"
+        "Please walk me through the current process from the initial trigger to the completed outcome.",
+        "Where, if anywhere, does work wait, get re-entered, require manual checking or fall between teams?",
+        "How often does that happen, who owns it, and what baseline would let us measure its impact?",
+        "What systems, permissions, security requirements or approval steps would a change need to respect?",
+        "Who would decide whether a small, fixed-scope pilot was worth testing?",
     ]
 
-    # Value Frame & Cost of Inaction
     value_frame = (
-        f"\"Look {first_name}, the math is straightforward: Most {vertical} operators lose between $15,000 to $40,000 every single month simply from slow lead response times and administrative friction. "
-        f"Our autonomous engine deploys in 48 hours, connects directly to your existing workflow, and guarantees zero missed revenue opportunities.\""
+        "We should not estimate savings, recovered revenue or ROI before a baseline exists. "
+        "First agree the current process, a measurable KPI, the data source and the sample window. "
+        "Then a bounded pilot can be accepted, revised or stopped against those agreed criteria."
     )
 
-    # 5 Objections Matrix
     objections = {
-        "1_too_busy": (
-            f"\"I completely understand you're busy, {first_name}—in fact, that is exactly why I called. "
-            f"If your team is too busy to manage incoming leads, you are leaving thousands on the table. "
-            f"Our AI runs 24/7 in the background so you don't have to lift a finger. Can I send you a 60-second interactive demo video?\""
+        "too_busy": (
+            "Understood. Would a short written summary be useful, or would you prefer that I close this out?"
         ),
-        "2_too_expensive": (
-            f"\"I respect budget conscious operators, {first_name}. But let's look at the ROI: "
-            f"If our system captures just ONE extra closed client or recovers ONE lost project per month, that pays for our entire fee 4 times over. "
-            f"This isn't an expense—it is a net-positive revenue generator from day one.\""
+        "too_expensive": (
+            "That may be the right decision. We should compare the scoped cost with a buyer-verified "
+            "baseline before judging the economics. If the numbers do not justify the work, we should not proceed."
         ),
-        "3_already_have_software": (
-            f"\"That’s fantastic! We don't ask you to replace your software—our engine layers directly on top of your existing tools via API to supercharge them. "
-            f"We fill the gap between raw data and actual client conversions.\""
+        "already_have_software": (
+            "That is useful context. We would first map the workflow around your current tools and only "
+            "suggest an integration if there is a verified gap and the existing systems can support it."
         ),
-        "4_send_email_first": (
-            f"\"I’d be glad to email you our 1-page executive brief, {first_name}. What’s the best email for you? ... Perfect! "
-            f"If what you see aligns with your growth goals for {company}, would you be open to a 10-minute walkthrough this Thursday at 2 PM?\""
+        "send_information": (
+            "Certainly. Which workflow and decision criteria should the summary address? I will send "
+            "only the relevant material, subject to your preferred contact channel."
         ),
-        "5_need_to_consult_partner": (
-            f"\"100%, {first_name}. Big decisions require team alignment. I will email you our exact ROI breakdown and live demo credentials right now so you both have real numbers in front of you. "
-            f"Let’s pencil in a quick 10-minute debrief on Friday.\""
-        )
+        "need_to_consult_partner": (
+            "Of course. Who else should review the problem, scope and success measure? I will not assume "
+            "their approval or book a follow-up unless you ask me to."
+        ),
     }
 
-    # Trial Close
     trial_close = (
-        f"\"Based on what you’ve shared about {company}'s current volume, if we could deploy this system to capture all after-hours leads starting next Monday with zero disruption, "
-        f"would you be open to running a 14-day live proof of concept?\""
+        "Would it make sense to define a small diagnostic or pilot after we confirm the problem, "
+        "data access, acceptance criteria, delivery dependencies and commercial terms?"
     )
 
-    # Final Close & Neteller Rail
     final_close = (
-        f"\"{first_name}, let’s do this: I am sending over our official onboarding agreement and secure checkout link right now ({neteller_url}). "
-        f"We will have your custom AI workflow calibrated and live within 48 hours. Let’s get your revenue engine locked in today!\""
+        "If the written scope, exclusions, success metric, dependencies and commercial terms are acceptable, "
+        "the next step is a proposal for your review. Nothing starts and no payment link is issued until "
+        "the authorized scope and payment milestone are approved."
     )
 
-    # Follow-Up SMS
     followup_sms = (
-        f"Hey {first_name}! Great connecting today. Here is the 1-page summary & demo link for {company}: "
-        f"Let me know what time works best tomorrow for your 10-min live demo! - Omar (+1 661-990-9068)"
+        "[DRAFT ONLY — use only when this channel is authorized and follow-up is requested] "
+        f"Hi {first_name}, thank you for the conversation. My notes say the problem to examine is "
+        "[buyer-confirmed problem], and the next step is [agreed action] by [agreed date]. "
+        "Please correct anything I have misunderstood. Reply STOP or tell me if you do not want further messages."
     )
 
-    # Follow-Up Email
     followup_email = {
-        "subject": f"Executive AI Growth Brief for {company} — Next Steps",
-        "body": f"""Hi {first_name},
-
-It was a pleasure speaking with you today regarding {company}.
-
-As discussed, attached is our Executive Brief outlining how our Autonomous Workflow Engine eliminates operational bottlenecks and captures high-ticket revenue across {vertical}.
-
-Key Deliverables:
-- 24/7 Instant Lead Qualification & Recovery
-- Automated Proposal & Booking Workflow
-- Direct Integration with your existing tech stack
-- Guaranteed ROI within the first 14 days
-
-You can review the agreement and activate deployment directly via our secure checkout:
-{neteller_url}
-
-Best regards,
-Omar Shafy
-Director of AI Acquisitions | JARVIS OS
-Direct: +1 (661) 990-9068
-"""
+        "subject": f"Draft follow-up: [confirmed workflow] — {company}",
+        "body": (
+            f"Hi {first_name},\n\n"
+            "Thank you for speaking with me. I have recorded the following for your review:\n\n"
+            "- Current workflow: [buyer-confirmed description]\n"
+            "- Problem / impact: [buyer-stated issue and evidence]\n"
+            "- Baseline KPI: [metric, source and measurement window]\n"
+            "- Agreed next step: [action, owner and date]\n\n"
+            "These notes are a draft; please correct anything that is inaccurate. "
+            "No implementation scope, price, timeline or result has been agreed unless it is "
+            "separately confirmed in writing.\n\n"
+            "Best regards,\n[approved sender name and contact details]\n"
+        ),
     }
 
     blueprint = {
-        "1_why_this_lead": deal.why_this_deal or f"High-value {vertical} company with identified operational bottleneck.",
-        "2_decision_maker": deal.owner_name or "Owner / Managing Director",
+        "1_why_this_lead": (
+            deal.why_this_deal.strip() if source_backed
+            else "Not established — obtain a dated, source-backed business signal."
+        ),
+        "2_decision_maker": (
+            deal.owner_name if _first_name(deal) != "[verified contact name]"
+            else "Not verified — confirm role and authority."
+        ),
         "3_company": company,
         "4_vertical": vertical,
-        "5_pain_point": deal.risks or "Manual operational friction and missed inbound client response times.",
-        "6_primary_offer": deal.primary_offer or f"Autonomous Workflow Engine ({deal.neteller_link or 'Neteller Rail'})",
+        "5_pain_point": (
+            "Discovery hypothesis only — validate with the buyer; do not present as fact."
+        ),
+        "6_primary_offer": (
+            deal.primary_offer.strip() if deal.primary_offer.strip()
+            else "Not set — agree one narrow diagnostic before pitching."
+        ),
         "7_opener": opener,
         "8_discovery_questions": discovery,
         "9_value_frame": value_frame,
@@ -150,26 +195,36 @@ Direct: +1 (661) 990-9068
         "11_trial_close": trial_close,
         "12_final_close": final_close,
         "followup_sms": followup_sms,
-        "followup_email": followup_email
+        "followup_email": followup_email,
+        "evidence_gaps": _evidence_gaps(deal),
+        "source_backed_signal": source_backed,
+        "requires_human_review": True,
+        "send_authorized": False,
+        "payment_link_included": False,
+        "deployment_timeline_promised": False,
+        "roi_or_guarantee_claimed": False,
     }
-
     return blueprint
 
 
 def enrich_memory_with_sales_blueprints():
-    """Enriches all CanonicalDeals in memory with complete 12-point sales blueprints."""
+    """Store safe, review-only drafts in the existing canonical deal memory."""
     memory = CanonicalDealMemory()
-    print(f"\n[SALES ENGINE] Generating 12-point high-ticket sales blueprints for {len(memory.deals)} deals...")
+    print(
+        f"\n[SALES ENGINE] Preparing review-only sales drafts for "
+        f"{len(memory.deals)} deals..."
+    )
 
-    for deal_id, deal in memory.deals.items():
-        bp = generate_12_point_sales_blueprint(deal)
-        deal.sales_script = bp["7_opener"]
-        deal.objection_handling = bp["10_objection_matrix"]
-        deal.why_this_deal = bp["1_why_this_lead"]
-        deal.economic_thesis = bp["9_value_frame"]
+    for deal in memory.deals.values():
+        blueprint = generate_12_point_sales_blueprint(deal)
+        deal.sales_script = blueprint["7_opener"]
+        deal.objection_handling = blueprint["10_objection_matrix"]
+        # Do not overwrite the recorded deal thesis with an unmeasured ROI claim.
+        if not deal.economic_thesis.strip():
+            deal.economic_thesis = blueprint["9_value_frame"]
 
     memory.save()
-    print(f"  ✓ Saved enriched blueprints to Canonical Deal Memory: {memory.storage_path}")
+    print(f"  Saved review-only drafts to Canonical Deal Memory: {memory.storage_path}")
 
 
 if __name__ == "__main__":
