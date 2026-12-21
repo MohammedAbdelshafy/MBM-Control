@@ -249,3 +249,12 @@ timestamp: ISO8601
 
 Read [CONTEXT.md](CONTEXT.md) for the project boundaries and checks. Use **MBM-Control** as the repository/project name. Describe the specific customer outcome in plain language, and keep Mia Voice as a separate voice product line. Preserve repository, CLI, API and module names. See the portfolio-wide language rules in [Jarvis ICM](https://github.com/MohammedAbdelshafy/jarvis-mbm/blob/feature/icm-portfolio-map/ICM/_shared/customer-language.md).
 
+
+
+## Evidence-based sales drafts
+
+- `MBM/LeadEngine/high_ticket_sales_engine.py` prepares review-only call and follow-up drafts from the canonical deal record.
+- Do not add invented ROI figures, guarantees, deployment dates, customer results, checkout URLs or unverified decision-maker identity to generated copy.
+- A dated source signal is required before a lead-specific opener may reference a business fact. Buyer-confirmed pain and baseline metrics must come from discovery.
+- Generated scripts are not send authorization. External contact, pricing, proposal terms, contracts and payment remain human-approved.
+- Run `python -m pytest MBM/LeadEngine/tests/test_high_ticket_sales_engine_truthfulness.py -q` when changing the sales draft generator.
